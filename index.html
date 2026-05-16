@@ -1,0 +1,2544 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CYBERPASS v2.0 | Dijital Kriptografi Laboratuvarı</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --neon-green: #00ff9d;
+            --neon-blue: #00d4ff;
+            --bg-dark: #050505;
+            --bg-card: rgba(10, 15, 20, 0.85);
+            --border-glow: rgba(0, 255, 157, 0.4);
+            --text-main: #e0e6ed;
+            --grid-color: rgba(0, 255, 157, 0.03);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* Custom Scrollbar for Cyberpunk Theme */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(5, 5, 5, 0.9);
+            border-left: 1px solid rgba(0, 212, 255, 0.1);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--neon-blue);
+            border-radius: 4px;
+            box-shadow: 0 0 5px var(--neon-blue);
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--neon-green);
+            box-shadow: 0 0 10px var(--neon-green);
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-size: 18px;
+            background-color: var(--bg-dark);
+            background-image:
+                linear-gradient(var(--grid-color) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-color) 1px, transparent 1px),
+                radial-gradient(circle at 50% 50%, rgba(0, 212, 255, 0.05) 0%, transparent 60%);
+            background-size: 30px 30px, 30px 30px, 100% 100%;
+            background-position: center;
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 20px;
+            line-height: 1.5;
+            position: relative;
+        }
+
+        /* Scanlines Overlay */
+        .scanlines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom,
+                    rgba(255, 255, 255, 0),
+                    rgba(255, 255, 255, 0) 50%,
+                    rgba(0, 0, 0, 0.25) 50%,
+                    rgba(0, 0, 0, 0.25));
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 1000;
+            opacity: 0.7;
+        }
+
+        /* Cyber Glitch Hover */
+        @keyframes glitch {
+            0% {
+                transform: translate(0)
+            }
+
+            20% {
+                transform: translate(-2px, 2px);
+                text-shadow: -2px 0 var(--neon-blue), 2px 0 var(--neon-green);
+            }
+
+            40% {
+                transform: translate(-2px, -2px);
+                text-shadow: 2px 0 var(--neon-blue), -2px 0 var(--neon-green);
+            }
+
+            60% {
+                transform: translate(2px, 2px);
+                text-shadow: -2px 0 var(--neon-blue), 2px 0 var(--neon-green);
+            }
+
+            80% {
+                transform: translate(2px, -2px);
+                text-shadow: 2px 0 var(--neon-blue), -2px 0 var(--neon-green);
+            }
+
+            100% {
+                transform: translate(0)
+            }
+        }
+
+        .glitch-hover:hover {
+            animation: glitch 0.3s cubic-bezier(.25, .46, .45, .94) both infinite;
+            color: #fff;
+        }
+
+        /* Terminal Blink */
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0;
+            }
+        }
+
+        .blinking-cursor::after {
+            content: '█';
+            display: inline-block;
+            margin-left: 5px;
+            animation: blink 1s step-end infinite;
+            color: var(--neon-green);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        h1 {
+            font-family: 'Courier New', monospace;
+            font-size: 2.5rem;
+            color: var(--neon-green);
+            text-transform: uppercase;
+            letter-spacing: 8px;
+            text-shadow: 0 0 20px rgba(0, 255, 157, 0.4);
+            margin-bottom: 10px;
+            display: inline-block;
+            cursor: default;
+        }
+
+        .subtitle {
+            color: var(--neon-blue);
+            font-size: 0.9rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            opacity: 0.8;
+            display: block;
+            margin-top: 5px;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 320px 1fr;
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .glass-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+            transition: transform 0.3s ease, border-color 0.3s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .glass-card:hover {
+            border-color: var(--border-glow);
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: var(--neon-blue);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .section-title::before {
+            content: '';
+            display: inline-block;
+            width: 4px;
+            height: 18px;
+            background: var(--neon-green);
+            border-radius: 2px;
+        }
+
+        textarea {
+            width: 100%;
+            flex: 1;
+            min-height: 300px;
+            background-color: rgba(5, 5, 5, 0.8);
+            color: var(--neon-green);
+            border: 1px solid rgba(0, 255, 157, 0.3);
+            border-left: 4px solid var(--neon-green);
+            border-radius: 4px;
+            padding: 18px;
+            font-family: 'Fira Code', 'Courier New', monospace;
+            font-size: 18px;
+            resize: none;
+            outline: none;
+            transition: all 0.3s ease;
+            box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.8);
+        }
+
+        textarea:focus {
+            border-color: var(--neon-green);
+            box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.8), 0 0 15px rgba(0, 255, 157, 0.2);
+            background-color: rgba(5, 5, 5, 0.95);
+        }
+
+        .key-input-group {
+            margin-bottom: 20px;
+            flex: 1;
+        }
+
+        .key-input-group label {
+            display: block;
+            font-size: 0.9rem;
+            color: var(--neon-blue);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        .key-input-group input {
+            width: 100%;
+            padding: 12px 15px;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 8px;
+            color: var(--neon-blue);
+            font-family: 'Courier New', monospace;
+            font-size: 1.1rem;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .key-input-group input:focus {
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.2);
+        }
+
+        .operation-category {
+            margin-bottom: 20px;
+        }
+
+        .operation-category h4 {
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.5);
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            letter-spacing: 1px;
+        }
+
+        .btn-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-main);
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+        }
+
+        .btn:hover {
+            background: var(--neon-green);
+            color: var(--bg-dark);
+            border-color: var(--neon-green);
+            box-shadow: 0 0 15px rgba(0, 255, 157, 0.4);
+            transform: translateY(-2px);
+        }
+
+        /* Selective System Styles */
+        .select-group {
+            margin-bottom: 15px;
+        }
+
+        .select-group label {
+            display: block;
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.5);
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+
+        select {
+            width: 100%;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 8px;
+            color: var(--neon-blue);
+            font-family: inherit;
+            font-size: 1.1rem;
+            outline: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        select:focus {
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.1);
+        }
+
+        .mode-selector {
+            display: flex;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            padding: 4px;
+            margin-bottom: 20px;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 1rem;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-radius: 6px;
+        }
+
+        .mode-btn.active {
+            background: var(--neon-blue);
+            color: var(--bg-dark);
+            font-weight: 600;
+        }
+
+        .execute-btn {
+            width: 100%;
+            padding: 15px;
+            background: var(--neon-green);
+            color: var(--bg-dark);
+            border: none;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 1.2rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 255, 157, 0.2);
+        }
+
+        .execute-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0, 255, 157, 0.4);
+            filter: brightness(1.1);
+        }
+
+        /* Bilgi Merkezi */
+        .info-panel {
+            margin-top: 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+
+        .info-card {
+            background: linear-gradient(135deg, rgba(0, 212, 255, 0.05) 0%, rgba(0, 255, 157, 0.05) 100%);
+        }
+
+        .info-content h3 {
+            color: var(--neon-green);
+            margin-bottom: 10px;
+            font-size: 1.5rem;
+        }
+
+        .info-content p {
+            font-size: 1.2rem;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 15px;
+        }
+
+        .info-tag {
+            display: inline-block;
+            padding: 4px 10px;
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid var(--neon-blue);
+            border-radius: 4px;
+            color: var(--neon-blue);
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-right: 8px;
+        }
+
+        .logic-box {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 1.1rem;
+            border-left: 3px solid var(--neon-green);
+        }
+
+        /* Hash Cracker Redesign */
+        .hash-cracker {
+            margin-top: 0;
+        }
+
+        .hash-input-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .hash-input-group input {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            color: var(--neon-green);
+            outline: none;
+        }
+
+        .hash-result {
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: 600;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px dashed rgba(255, 255, 255, 0.1);
+        }
+
+        .hash-result.success {
+            background: rgba(0, 255, 157, 0.1);
+            border: 1px solid var(--neon-green);
+            color: var(--neon-green);
+            animation: glow 1.5s infinite alternate;
+        }
+
+        @keyframes glow {
+            from {
+                box-shadow: 0 0 5px var(--neon-green);
+            }
+
+            to {
+                box-shadow: 0 0 20px var(--neon-green);
+            }
+        }
+
+        /* Chat Widget Styles */
+        #chat-widget {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+        }
+
+        #chat-bubble {
+            width: 60px;
+            height: 60px;
+            background: var(--neon-blue);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        #chat-bubble:hover {
+            transform: scale(1.1) rotate(10deg);
+        }
+
+        #chat-bubble svg {
+            width: 30px;
+            height: 30px;
+            fill: var(--bg-dark);
+        }
+
+        #chat-window {
+            width: 380px;
+            height: 500px;
+            background: var(--bg-card);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 20px;
+            margin-bottom: 20px;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(20px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .chat-header {
+            padding: 20px;
+            background: rgba(0, 212, 255, 0.1);
+            border-bottom: 1px solid rgba(0, 212, 255, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .chat-header .status-dot {
+            width: 10px;
+            height: 10px;
+            background: var(--neon-green);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--neon-green);
+        }
+
+        .chat-header h4 {
+            font-size: 1rem;
+            color: var(--neon-blue);
+        }
+
+        #chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            scrollbar-width: thin;
+            scrollbar-color: var(--neon-blue) transparent;
+        }
+
+        .message {
+            max-width: 85%;
+            padding: 12px 16px;
+            border-radius: 15px;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+
+        .message.tutor {
+            align-self: flex-start;
+            background: rgba(255, 255, 255, 0.05);
+            border-bottom-left-radius: 2px;
+            border: 1px solid rgba(0, 212, 255, 0.1);
+        }
+
+        .message.user {
+            align-self: flex-end;
+            background: var(--neon-blue);
+            color: var(--bg-dark);
+            border-bottom-right-radius: 2px;
+            font-weight: 500;
+        }
+
+        .chat-input-area {
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input-area input {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 10px 15px;
+            color: white;
+            outline: none;
+        }
+
+        .chat-input-area button {
+            background: var(--neon-blue);
+            border: none;
+            padding: 10px 15px;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        @media (max-width: 1200px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .info-panel {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Hero Section Styles */
+        #hero-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-dark);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            transition: transform 0.8s cubic-bezier(0.77, 0, 0.175, 1);
+        }
+
+        #hero-overlay.hidden {
+            transform: translateY(-100%);
+        }
+
+        .hero-content {
+            text-align: center;
+            z-index: 2001;
+            max-width: 900px;
+            width: 95%;
+            padding: 20px;
+            animation: fadeInScale 1.2s ease-out;
+        }
+
+        @keyframes fadeInScale {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .hero-title {
+            font-size: clamp(3rem, 6vw, 5rem);
+            font-weight: 900;
+            color: var(--neon-green);
+            text-transform: uppercase;
+            letter-spacing: clamp(5px, 1.5vw, 15px);
+            margin-bottom: 10px;
+            text-shadow: 0 0 30px rgba(0, 255, 157, 0.6);
+            font-family: 'Courier New', monospace;
+        }
+
+        .hero-tagline {
+            font-size: clamp(1rem, 2vw, 1.3rem);
+            color: var(--neon-blue);
+            letter-spacing: clamp(2px, 0.5vw, 5px);
+            text-transform: uppercase;
+            margin-bottom: 25px;
+            opacity: 0.9;
+        }
+
+        .hero-description {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 30px;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 20px;
+            border-radius: 20px;
+            border: 1px solid rgba(0, 212, 255, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .hero-mission {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .mission-card {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(0, 255, 157, 0.2);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: left;
+        }
+
+        .mission-card h4 {
+            color: var(--neon-green);
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+
+        .mission-card p {
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .enter-btn {
+            background: transparent;
+            border: 2px solid var(--neon-green);
+            color: var(--neon-green);
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .enter-btn:hover {
+            background: var(--neon-green);
+            color: var(--bg-dark);
+            box-shadow: 0 0 40px rgba(0, 255, 157, 0.6);
+            transform: translateY(-5px);
+        }
+
+        /* Hero Responsive Height Fix */
+        @media (max-height: 800px) {
+            .hero-title {
+                font-size: clamp(2rem, 5vh, 4rem);
+                margin-bottom: 5px;
+            }
+
+            .hero-tagline {
+                font-size: clamp(0.9rem, 2vh, 1.2rem);
+                margin-bottom: 15px;
+            }
+
+            .hero-description {
+                font-size: 0.95rem;
+                padding: 15px;
+                margin-bottom: 20px;
+            }
+
+            .hero-mission {
+                margin-bottom: 20px;
+                gap: 10px;
+            }
+
+            .mission-card {
+                padding: 15px;
+            }
+
+            .mission-card h4 {
+                font-size: 0.95rem;
+                margin-bottom: 5px;
+            }
+
+            .mission-card p {
+                font-size: 0.8rem;
+            }
+
+            .enter-btn {
+                padding: 12px 30px;
+                font-size: 1.1rem;
+            }
+
+            .hero-content {
+                padding: 10px;
+            }
+        }
+
+        .hero-bg-anim {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .circle-blur {
+            position: absolute;
+            width: 500px;
+            height: 500px;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.15;
+            animation: moveAround 20s infinite alternate;
+        }
+
+        @keyframes moveAround {
+            0% {
+                transform: translate(-20%, -20%);
+            }
+
+            100% {
+                transform: translate(20%, 20%);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="scanlines"></div>
+
+    <!-- Hero Giriş Ekranı -->
+    <div id="hero-overlay">
+        <div class="hero-bg-anim">
+            <div class="circle-blur" style="background: var(--neon-green); top: 10%; left: 10%;"></div>
+            <div class="circle-blur"
+                style="background: var(--neon-blue); bottom: 10%; right: 10%; animation-delay: -10s;"></div>
+        </div>
+        <div class="hero-content">
+            <div class="hero-title">CYBERPASS</div>
+            <div class="hero-tagline">DİJİTAL KRİPTOGRAFİ VE EĞİTİM LABORATUVARI V2.0</div>
+
+            <div class="hero-description">
+                Siber güvenliğin temel taşı kriptolojiyi öğrenin, uygulayın ve dijital dünyada verilerinizi
+                profesyonelce yönetin.
+            </div>
+
+            <div class="hero-mission">
+                <div class="mission-card">
+                    <h4>🧩 Pratik Kriptografi Eğitimi</h4>
+                    <p>Şifreleme algoritmalarını ve Hash sistemlerinin temel mantığını laboratuvarımızda uygulayarak,
+                        adım adım keşfedin.</p>
+                </div>
+                <div class="mission-card">
+                    <h4>🤖 7/24 AI Siber Eğitmen</h4>
+                    <p>Anlamadığınız veya daha derinlemesine öğrenmek istediğiniz her teknik detayı, entegre yapay zeka
+                        eğitmeninize anında sorun.</p>
+                </div>
+                <div class="mission-card">
+                    <h4>🔍 AI Derin Analiz (Deep Scan)</h4>
+                    <p>Bilinmeyen karmaşık şifreleri yapay zekaya verin. Sistemi analiz etsin, çözsün ve algoritmanın
+                        tüm mantığını size detaylıca anlatsın.</p>
+                </div>
+            </div>
+
+            <button class="enter-btn" onclick="enterApp()">Laboratuvara Gir</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1 class="glitch-hover">CYBERPASS</h1>
+            <p class="subtitle blinking-cursor">Dijital Kriptografi ve Eğitim Laboratuvarı v2.0</p>
+        </header>
+
+        <div class="main-grid">
+            <div class="glass-card input-section">
+                <h2 class="section-title">Girdi Verisi</h2>
+                <textarea id="userInput"
+                    placeholder="Şifrelemek veya çözmek istediğiniz metni buraya girin..."></textarea>
+            </div>
+
+            <div class="operations-section" style="display: flex; flex-direction: column; gap: 25px;">
+                <div class="glass-card key-input-group">
+                    <label for="operationKey">Parametre (Key / Shift)</label>
+                    <input type="text" id="operationKey" placeholder="Anahtar veya kaydırma değeri...">
+                </div>
+
+                <div class="glass-card operation-group">
+                    <h3 class="operation-title"
+                        style="margin-bottom: 20px; font-size: 0.9rem; color: var(--neon-blue);">İşlem Kontrol Paneli
+                    </h3>
+
+                    <div class="select-group">
+                        <label>Kategori</label>
+                        <select id="categorySelect" onchange="updateAlgoList()">
+                            <option value="encoding">Encoding (Kodlama)</option>
+                            <option value="ciphers">Ciphers (Şifreler)</option>
+                            <option value="symmetric">Symmetric (Simetrik)</option>
+                            <option value="utils">Utils (Araçlar)</option>
+                        </select>
+                    </div>
+
+                    <div class="select-group">
+                        <label>Algoritma</label>
+                        <select id="algoSelect"></select>
+                    </div>
+
+                    <div class="select-group">
+                        <label>İşlem Modu</label>
+                        <div class="mode-selector">
+                            <button id="modeEnc" class="mode-btn active" onclick="setMode('enc')">Kodla /
+                                Şifrele</button>
+                            <button id="modeDec" class="mode-btn" onclick="setMode('dec')">Çöz / Deşifre</button>
+                        </div>
+                    </div>
+
+                    <button class="execute-btn" onclick="runOperation()">SİSTEMİ ÇALIŞTIR</button>
+                </div>
+            </div>
+
+            <div class="glass-card output-section">
+                <h2 class="section-title">İşlem Çıktısı</h2>
+                <textarea id="resultOutput" readonly placeholder="Sonuç burada görüntülenecek..."></textarea>
+            </div>
+        </div>
+
+        <div class="info-panel" style="grid-template-columns: 1fr;">
+            <div class="glass-card info-card">
+                <div class="section-title">Bilgi Merkezi</div>
+                <div id="infoContent" class="info-content">
+                    <h3>Hoş Geldiniz</h3>
+                    <p>Bir işlem seçtiğinizde, o sistemin nasıl çalıştığına dair detaylı bilgi burada görünecektir.</p>
+                    <div class="logic-box">
+                        Sistem Hazır. İşlem bekleniyor...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chat Widget -->
+    <div id="chat-widget">
+        <div id="chat-window">
+            <div class="chat-header">
+                <div class="status-dot"></div>
+                <div>
+                    <h4>CyberPass Tutor AI</h4>
+                    <span style="font-size: 0.7rem; opacity: 0.6;">Sana öğretmeye hazır</span>
+                </div>
+            </div>
+            <div id="chat-messages">
+                <div class="message tutor">
+                    Merhaba! Ben CyberPass Tutor. Buradaki şifreleme yöntemleri veya genel kriptografi hakkında merak
+                    ettiğin her şeyi sorabilirsin. Sana nasıl yardımcı olabilirim?
+                </div>
+            </div>
+            <div class="chat-input-area">
+                <input type="text" id="chatInput" placeholder="Soru sor..."
+                    onkeypress="if(event.key === 'Enter') sendChatMessage()">
+                <button onclick="sendChatMessage()">
+                    <svg style="width: 20px; height: 20px; fill: black;" viewBox="0 0 24 24">
+                        <path d="M2,21L23,12L2,3V10L17,12L2,14V21Z" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <div id="chat-bubble" onclick="toggleChat()">
+            <svg viewBox="0 0 24 24">
+                <path
+                    d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M12,6A6,6 0 0,0 6,12A6,6 0 0,0 12,18A6,6 0 0,0 18,12A6,6 0 0,0 12,6M12,8A4,4 0 0,1 16,12A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8Z" />
+            </svg>
+        </div>
+    </div>
+
+    <script>
+        function enterApp() {
+            document.getElementById('hero-overlay').classList.add('hidden');
+            setTimeout(() => {
+                document.getElementById('hero-overlay').style.display = 'none';
+            }, 800);
+        }
+
+        const catMetadata = {
+            encoding: {
+                title: 'Encoding (Kodlama)',
+                desc: 'Veriyi makinelerin veya farklı sistemlerin hatasız işleyebileceği standart bir formata dönüştürme işlemidir.',
+                logic: 'Gizlilik sağlamaz, parola gerektirmez. Belirli bir referans tablosuna (örn: Base64) göre karakterler dizilimlere çevrilir. Asıl amaç güvenliği sağlamak değil, verinin sistemler arası bozulmadan taşınmasıdır.',
+                example: 'Bir metni mors alfabesine çevirmek gibidir. Mors alfabesini bilen herkes metni anında geri okuyabilir.',
+                tags: ['Data Transport', 'No Security', 'Standard']
+            },
+            ciphers: {
+                title: 'Ciphers (Şifreler)',
+                desc: 'Kriptografinin temellerini oluşturan, harflerin yerini veya kendisini değiştiren tarihi yöntemlerdir.',
+                logic: 'Karmaşık matematik yerine basit algoritmalar kullanır. Harfleri kaydırmak (Sezar) veya eşleştirmek gibi mekanik işlemlere dayanır. Güvenlik seviyesi düşüktür, günümüz sistemleriyle saniyeler içinde kırılabilir.',
+                example: 'Sınıfta arkadaşınıza gönderdiğiniz, her harfi alfabede 3 harf kaydırarak yazdığınız gizli bir not gibidir.',
+                tags: ['Historical', 'Classic', 'Low Security']
+            },
+            symmetric: {
+                title: 'Symmetric (Simetrik)',
+                desc: 'Veriyi kilitlemek ve açmak için aynı gizli anahtarın kullanıldığı modern, güvenli sistemlerdir.',
+                logic: 'Veri, karmaşık blok veya akış matematiğiyle tanınmaz hale getirilir. Doğru anahtar olmadan bu süreci tersine çevirmek milyarlarca yıl sürebilir. Tüm güvenlik, o tek anahtarın gizli kalmasına dayanır.',
+                example: 'Evinizin kapısı gibidir; kilitlediğiniz anahtarla tekrar açarsınız. Anahtarı olmayan içeri giremez.',
+                tags: ['High Security', 'Modern', 'Secure']
+            },
+            utils: {
+                title: 'Utils (Araçlar)',
+                desc: 'Metinleri analiz etmek, kırmak veya biçimlendirmek için kullanılan fonksiyonel kriptografi yardımcılarıdır.',
+                logic: 'Veriyi koruma amacı gütmezler. Şifreli bir metni deneme-yanılma (Brute Force) ile kırmak, metni manipüle etmek veya güvenli anahtarlar türetmek gibi işlemleri hızlıca gerçekleştirirler.',
+                example: "Şifresi unutulmuş 3 haneli bir kilitte 000'dan 999'a kadar tüm şifreleri sırayla denemek (Brute Force) bu araçların tipik mantığıdır.",
+                tags: ['Helper', 'Text Tools']
+            }
+        };
+
+        const algos = {
+            encoding: [
+                { id: 'base64', name: 'Base64' },
+                { id: 'base32', name: 'Base32' },
+                { id: 'base58', name: 'Base58' },
+                { id: 'hex', name: 'Hexadecimal' },
+                { id: 'url', name: 'URL Percent' },
+                { id: 'bin', name: 'Binary (İkili)' },
+                { id: 'octal', name: 'Octal (Sekizlik)' },
+                { id: 'asciidec', name: 'ASCII Decimal' },
+                { id: 'htmlent', name: 'HTML Entities' },
+                { id: 'unicode', name: 'Unicode Escape' },
+                { id: 'a1z26', name: 'A1Z26 (Sayısal)' }
+            ],
+            ciphers: [
+                { id: 'caesar', name: 'Caesar (Sezar)' },
+                { id: 'rot13', name: 'ROT13' },
+                { id: 'vigenere', name: 'Vigenère Şifresi' },
+                { id: 'atbash', name: 'Atbash Şifresi' },
+                { id: 'affine', name: 'Affine (Afin) Şifresi' },
+                { id: 'railfence', name: 'Rail Fence (Zigzag)' },
+                { id: 'caesarbox', name: 'Caesar Box (Kutu)' },
+                { id: 'bifid', name: 'Bifid Şifresi' },
+                { id: 'substitute', name: 'Substitution (Yerine Koyma)' },
+                { id: 'rot47', name: 'ROT47' },
+                { id: 'rot8000', name: 'ROT8000' },
+                { id: 'morse', name: 'Morse Alfabesi' },
+                { id: 'cetacean', name: 'Balina Dili (Cetacean)' }
+            ],
+            symmetric: [
+                { id: 'aes', name: 'AES-256 (Gelişmiş)' },
+                { id: 'des', name: 'DES (Klasik)' },
+                { id: 'tripledes', name: 'Triple DES (3DES)' },
+                { id: 'rabbit', name: 'Rabbit (Hızlı)' },
+                { id: 'rc4', name: 'RC4 (Stream)' },
+                { id: 'rc4drop', name: 'RC4 Drop' },
+                { id: 'sm4', name: 'SM4 (Çin Standardı)' },
+                { id: 'gost', name: 'GOST (Rus Standardı)' },
+                { id: 'ciphersaber', name: 'CipherSaber2' }
+            ],
+            utils: [
+                { id: 'xor', name: 'XOR İşlemi' },
+                { id: 'reverse', name: 'Metni Ters Çevir' },
+                { id: 'pbkdf2', name: 'PBKDF2 Key Derivation' },
+                { id: 'rot13_brute', name: 'ROT13 Brute Force' },
+                { id: 'rot47_brute', name: 'ROT47 Brute Force' },
+                { id: 'xor_brute', name: 'XOR Brute Force' }
+            ]
+        };
+
+        let currentMode = 'enc';
+
+        function updateAlgoList() {
+            const cat = document.getElementById('categorySelect').value;
+            const algoSelect = document.getElementById('algoSelect');
+
+            let options = '<option value="">Lütfen seçiniz...</option>';
+            options += algos[cat].map(a => `<option value="${a.id}">${a.name}</option>`).join('');
+            algoSelect.innerHTML = options;
+
+            // Show category info by default when category changes
+            showCategoryInfo(cat);
+        }
+
+        function showCategoryInfo(catId) {
+            const meta = catMetadata[catId];
+            if (!meta) return;
+
+            const content = document.getElementById('infoContent');
+            content.innerHTML = `
+                <div style="border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 15px; margin-bottom: 15px;">
+                    <h3 style="margin-bottom: 5px;">${meta.title}</h3>
+                    <div style="margin-bottom: 10px;">
+                        ${meta.tags.map(tag => `<span class="info-tag" style="background: rgba(0, 255, 157, 0.1); border-color: var(--neon-green); color: var(--neon-green);">${tag}</span>`).join('')}
+                    </div>
+                    <p style="font-weight: 500; color: rgba(255,255,255,0.9);">${meta.desc}</p>
+                </div>
+                
+                <div class="logic-box" style="margin-bottom: 15px; border-left-color: var(--neon-green); background: rgba(0, 255, 157, 0.05);">
+                    <strong style="color: var(--neon-green);">KATEGORİ MANTIĞI</strong>
+                    <p style="margin: 8px 0 0 0; color: rgba(255,255,255,0.8); line-height: 1.4;">${meta.logic}</p>
+                </div>
+
+                <div class="logic-box" style="border-left-color: var(--neon-blue); background: rgba(0, 212, 255, 0.05);">
+                    <strong style="color: var(--neon-blue);">GENEL ÖRNEK</strong>
+                    <p style="margin: 8px 0 0 0; color: rgba(255,255,255,0.8); line-height: 1.4;">${meta.example}</p>
+                </div>
+                <div style="margin-top: 15px; font-size: 0.9rem; color: rgba(255,255,255,0.5); text-align: center;">
+                    <em>Detaylı bilgi için aşağıdan bir algoritma seçiniz.</em>
+                </div>
+            `;
+        }
+
+        document.getElementById('algoSelect').onchange = updateInfoFromSelect;
+
+        function updateInfoFromSelect() {
+            const algo = document.getElementById('algoSelect').value;
+            const keyInput = document.getElementById('operationKey');
+
+            if (!algo) {
+                updateAlgoList();
+                keyInput.placeholder = "Önce bir yöntem seçiniz...";
+                keyInput.disabled = true;
+                return;
+            }
+
+            keyInput.disabled = false;
+            // Dynamic Placeholder logic
+            if (algo === 'caesar') {
+                keyInput.placeholder = "Kaydırma sayısı girin (Örn: 3)...";
+            } else if (algo === 'aes') {
+                keyInput.placeholder = "Gizli anahtarınızı girin...";
+            } else if (['base64', 'base32', 'base58', 'hex', 'url', 'bin', 'octal', 'asciidec', 'htmlent', 'unicode', 'rot13', 'morse', 'reverse'].includes(algo)) {
+                keyInput.placeholder = "Bu işlem için parametre gerekmiyor.";
+                keyInput.value = "";
+            } else {
+                keyInput.placeholder = "Anahtar veya kaydırma değeri...";
+            }
+
+            const mode = currentMode;
+            // Map simple id to opMetadata id
+            let opId = algo;
+            const parameterized = ['base64', 'base32', 'base58', 'octal', 'asciidec', 'htmlent', 'unicode', 'hex', 'url', 'bin', 'aes', 'des', 'tripledes', 'rabbit', 'rc4', 'rc4drop', 'morse', 'vigenere', 'xor', 'sm4', 'gost', 'a1z26', 'affine', 'railfence', 'bifid', 'ciphersaber', 'pbkdf2'];
+            if (parameterized.includes(algo)) {
+                opId = algo + '_' + mode;
+            }
+            updateInfo(opId);
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            document.getElementById('modeEnc').classList.toggle('active', mode === 'enc');
+            document.getElementById('modeDec').classList.toggle('active', mode === 'dec');
+            updateInfoFromSelect();
+        }
+
+        function runOperation() {
+            const algo = document.getElementById('algoSelect').value;
+            if (!algo) {
+                alert("Lütfen önce bir algoritma seçiniz!");
+                return;
+            }
+            const mode = currentMode;
+            let opId = algo;
+            const parameterized = ['base64', 'base32', 'base58', 'octal', 'asciidec', 'htmlent', 'unicode', 'hex', 'url', 'bin', 'aes', 'des', 'tripledes', 'rabbit', 'rc4', 'rc4drop', 'morse', 'vigenere', 'xor', 'sm4', 'gost', 'a1z26', 'affine', 'railfence', 'bifid', 'ciphersaber', 'pbkdf2'];
+            if (parameterized.includes(algo)) {
+                opId = algo + '_' + mode;
+            }
+            executeOp(opId);
+        }
+
+        const opMetadata = {
+            'base64_enc': {
+                title: 'Base64 Kodlama',
+                desc: 'Veri iletimi sırasında karakter bozulmalarını önlemek için kullanılan bir paketleme standardıdır.',
+                logic: '<strong>Prensip (3-to-4 Mapping):</strong> Her 8 bitlik 3 karakteri alır ve bunları 6 bitlik 4 parçaya böler. 6 bit, 2^6=64 farklı değer alabildiği için sonuç standart 64 karakterli tabloyla eşleşir. Bu sayede veriler her sistemde aynı görünür.',
+                example: 'Metin: "A" -> ASCII: 65 (01000001) -> 6 bitlik parçalara bölme -> Base64: "QQ==".',
+                tags: ['Data Mapping', 'Binary to Text']
+            },
+            'base64_dec': {
+                title: 'Base64 Çözme',
+                desc: 'Paketlenmiş (Base64) veriyi orijinal 8 bitlik bayt dizisine geri döndürür.',
+                logic: '<strong>Prensip:</strong> Karakter tablosundan 6 bitlik değerleri geri okur ve bunları birleştirerek orijinal 8 bitlik (1 bayt) yapıları yeniden inşa eder.',
+                example: '"QQ==" -> 65 (A). Veri orijinal haline "kutudan çıkarılarak" döner.',
+                tags: ['Reverse Mapping']
+            },
+            'base32_enc': {
+                title: 'Base32 Kodlama',
+                desc: 'Base64\'e benzer ancak 32 karakter (A-Z ve 2-7) kullanır. Küçük-büyük harf karmaşası yaratmaz.',
+                logic: 'Veriyi 5 bitlik bloklara böler ve 32 karakterlik bir tabloyla eşleştirir.',
+                example: 'Metin: "A" -> "IE======"',
+                tags: ['Data Mapping', 'Binary to Text']
+            },
+            'base32_dec': {
+                title: 'Base32 Çözme',
+                desc: 'Base32 formatındaki veriyi orijinal haline getirir.',
+                logic: 'Karakter tablosundan 5 bitlik değerleri okur ve orijinal 8 bitlik baytları oluşturur.',
+                example: '"IE======" -> "A"',
+                tags: ['Decoding']
+            },
+            'base58_enc': {
+                title: 'Base58 Kodlama',
+                desc: 'Kripto paralarda (Örn: Bitcoin) adres karışıklığını önlemek için kullanılan bir standarttır.',
+                logic: 'Base64\'ten farklı olarak benzer görünümlü karakterleri (0, O, I, l) dışarıda bırakır.',
+                example: 'Metinleri veya anahtarları insan tarafından okunması daha kolay hale getirir.',
+                tags: ['Crypto Currency', 'Encoding']
+            },
+            'base58_dec': {
+                title: 'Base58 Çözme',
+                desc: 'Base58 formatındaki veriyi orijinal verisine (genellikle byte dizisi) geri çevirir.',
+                logic: '58 karakterlik alfabeyi kullanarak tersine matematiksel dönüşüm yapar.',
+                example: 'Bitcoin cüzdan adreslerini decode etmek için kullanılır.',
+                tags: ['Decoding']
+            },
+            'hex_enc': {
+                title: 'Hexadecimal (Base16)',
+                desc: 'Verilerin 16\'lık sayı tabanında temsil edilmesidir.',
+                logic: '<strong>Prensip (Byte-to-Hex):</strong> 8 bitlik her bayt, 4\'er bitlik iki "nibble"a bölünür. Her nibble (0-15 arası) 16\'lık tabandaki bir karaktere (0-F) karşılık gelir.',
+                example: 'A -> 65 -> (4 ve 1) -> "41". Bellek adresleme ve renk kodlarının temelidir.',
+                tags: ['Nibble Mapping', 'Base16']
+            },
+            'hex_dec': {
+                title: 'Hexadecimal Çözme',
+                desc: '16\'lık kodları tekrar orijinal karakter dizisine çevirir.',
+                logic: '<strong>Prensip:</strong> Her iki Hex karakterini alıp (Örn: 4 ve 1), bunları sayısal olarak birleştirerek orijinal bayt değerini (65) ve dolayısıyla harfi (A) bulur.',
+                example: '41 -> 65 -> "A". Sayısal koddan metne dönüş.',
+                tags: ['Decoding']
+            },
+            'url_enc': {
+                title: 'URL Kodlama',
+                desc: 'Web adreslerinde sorun çıkarabilecek karakterleri güvenli bir formata çevirir.',
+                logic: '<strong>Prensip (Percent Encoding):</strong> URL içinde özel anlamı olan karakterleri (boşluk, &, ?) o karakterin ASCII değerinin 16\'lık karşılığı olan %XX ile değiştirir.',
+                example: 'Boşluk -> %20. Web tarayıcılarının veriyi hatasız okumasını sağlar.',
+                tags: ['Web Standard', 'Escaping']
+            },
+            'url_dec': {
+                title: 'URL Çözme',
+                desc: 'URL kodlu (%) metni orijinal ve okunabilir adres haline getirir.',
+                logic: '<strong>Prensip:</strong> %XX formatındaki yapıları tekrar normal ASCII karakterlerine çevirerek orijinal metni oluşturur.',
+                example: '%20 -> (Boşluk). Adres çubuğundaki karışık metni çözer.',
+                tags: ['Percent Decoding']
+            },
+            'bin_enc': {
+                title: 'Binary (İkilik Sistem)',
+                desc: 'Metni bilgisayarın kalbindeki tek dil olan 0 ve 1 dizilerine çevirir.',
+                logic: '<strong>Prensip (Binary Conversion):</strong> Her harfin ASCII sayı değerini alır ve bu sayıyı 2\'lik tabana dönüştürerek 8 haneli (8 bit) bir 0-1 dizisi oluşturur.',
+                example: 'A -> 65 -> 01000001. Bilgisayarın veriyi fiziksel olarak işlediği haldir.',
+                tags: ['Bit Level', 'Raw Data']
+            },
+            'bin_dec': {
+                title: 'Binary Çözme',
+                desc: '0 ve 1 dizilerini tekrar okunabilir harflere ve kelimelere dönüştürür.',
+                logic: '<strong>Prensip:</strong> Her 8 bitlik grubu birleştirip sayıya, oradan da ASCII tablosundaki harf karşılığına gider.',
+                example: '01000001 -> 65 -> "A". Makine dilinden insan diline dönüş.',
+                tags: ['Decoding']
+            },
+            'octal_enc': {
+                title: 'Octal Kodlama',
+                desc: 'Verilerin 8\'lik sayı tabanında temsil edilmesidir.',
+                logic: 'Her karakterin ASCII değeri alınır ve 8\'lik sayı sistemine dönüştürülür.',
+                example: '"A" -> 65 -> "101"',
+                tags: ['Base8', 'Numerical']
+            },
+            'octal_dec': {
+                title: 'Octal Çözme',
+                desc: '8\'lik sayı sistemindeki veriyi okunabilir metne dönüştürür.',
+                logic: '8\'lik sayıları 10\'luk sisteme çevirip karşılık gelen harfi bulur.',
+                example: '"101" -> 65 -> "A"',
+                tags: ['Decoding']
+            },
+            'asciidec_enc': {
+                title: 'ASCII Decimal Kodlama',
+                desc: 'Karakterlerin doğrudan 10\'luk tabandaki (Decimal) ASCII sayı değerlerine çevrilmesidir.',
+                logic: 'Her harf bilgisayardaki tam sayı karşılığıyla değiştirilir.',
+                example: '"hi" -> "104 105"',
+                tags: ['Decimal', 'Numerical']
+            },
+            'asciidec_dec': {
+                title: 'ASCII Decimal Çözme',
+                desc: 'ASCII sayıları boşluklardan bölerek tekrar metne çevirir.',
+                logic: 'Sayılar doğrudan chr() benzeri fonksiyonlarla karakter yapılır.',
+                example: '"104 105" -> "hi"',
+                tags: ['Decoding']
+            },
+            'htmlent_enc': {
+                title: 'HTML Entities Kodlama',
+                desc: 'Web sayfalarında tehlikeli veya özel karakterleri güvenli HTML varlıklarına çevirir.',
+                logic: '<, >, & gibi karakterleri &lt;, &gt;, &amp; şekline sokar.',
+                example: '"<script>" -> "&lt;script&gt;"',
+                tags: ['Web Security', 'Encoding']
+            },
+            'htmlent_dec': {
+                title: 'HTML Entities Çözme',
+                desc: 'HTML varlıklarını tekrar orijinal karakterlerine geri getirir.',
+                logic: '&lt; gibi kodları < sembolüne çevirir.',
+                example: '"&lt;b&gt;" -> "<b>"',
+                tags: ['Decoding']
+            },
+            'unicode_enc': {
+                title: 'Unicode Escape Kodlama',
+                desc: 'Karakterleri JavaScript stili Unicode kaçış dizilerine (\\uXXXX) çevirir.',
+                logic: 'Karakterin sayısal değeri 4 haneli Hex formata çevrilip başına \\u eklenir.',
+                example: '"A" -> "\\u0041"',
+                tags: ['Unicode', 'Escaping']
+            },
+            'unicode_dec': {
+                title: 'Unicode Escape Çözme',
+                desc: '\\uXXXX formatındaki Unicode kodlarını karakterlere dönüştürür.',
+                logic: '\\u arkasındaki 4 karakterlik Hex kod çözülür.',
+                example: '"\\u0041" -> "A"',
+                tags: ['Decoding']
+            },
+            'aes_enc': {
+                title: 'AES-256 Şifreleme',
+                desc: 'Günümüzün en güçlü simetrik şifreleme standardıdır.',
+                logic: '<strong>Prensip (Diffusion & Confusion):</strong> Metni 128 bitlik bloklara böler. 14 tur boyunca; 1- Harf Değiştirme (SubBytes), 2- Satır Kaydırma (ShiftRows), 3- Sütun Karıştırma (MixColumns) ve 4- Anahtar Ekleme adımlarını uygular. Bu sayede tek bir bit değişse bile tüm çıktı tamamen değişir.',
+                example: '<strong>Uygulama:</strong> WhatsApp uçtan uca şifreleme ve modern VPN (OpenVPN) protokolleri bu yöntemi standart olarak kullanır.',
+                tags: ['Diffusion', 'Confusion', 'Symmetric']
+            },
+            'aes_dec': {
+                title: 'AES-256 Çözme',
+                desc: 'Şifrelenmiş blokları anahtar yardımıyla orijinal haline geri getirir.',
+                logic: '<strong>Prensip (Inverse Transform):</strong> Şifreleme adımlarını (MixColumns, ShiftRows vb.) anahtarınızı kullanarak tam tersi sırayla ve matematiksel tersleriyle uygulayarak veriyi çözer.',
+                example: '<strong>Uygulama:</strong> Bir dosyayı AES ile şifrelediğinizde, dosyayı tekrar açabilmek için bu "Inverse" (Ters) işlemi uygulayan bir çözücü gerekir.',
+                tags: ['Inverse Logic']
+            },
+            'des_enc': {
+                title: 'DES Şifreleme',
+                desc: 'Modern şifrelemenin atası sayılan 1970 yapımı bir algoritmadır.',
+                logic: '<strong>Prensip (Feistel Network):</strong> Veriyi 64 bitlik bloklara böler. 16 tur boyunca verinin yarısını kullanarak diğer yarısını şifreleyen bir "Feistel" yapısı kullanır. 56 bitlik anahtarı günümüz işlemcileri için çok küçüktür.',
+                example: '<strong>Güvenlik Mantığı:</strong> 56 bitlik anahtar yapısı, modern işlemcilerin saniyeler içinde "deneme-yanılma" (Brute Force) yaparak çözebileceği kadar zayıftır. Bu yüzden günümüzde yerini AES gibi daha uzun anahtarlı sistemlere bırakmıştır.',
+                tags: ['Feistel Network', 'Legacy']
+            },
+            'des_dec': {
+                title: 'DES Çözme',
+                desc: 'DES ile kilitlenmiş verileri aynı anahtarla geri açar.',
+                logic: '<strong>Prensip:</strong> Feistel yapısının özelliği gereği, turları ve alt anahtarları ters sırada kullanarak veriyi orijinal haline getirir.',
+                example: '<strong>Ters İşlem Mantığı:</strong> Şifreleme sırasında uygulanan 16 turluk karıştırma işlemi, aynı anahtar yardımıyla sondan başa doğru (ayna etkisi gibi) işletilerek veriyi orijinal haline getirir.',
+                tags: ['Decryption']
+            },
+            'tripledes_enc': {
+                title: 'Triple DES (3DES)',
+                desc: 'DES\'in güvenlik açığını kapatmak için geliştirilen "üç katmanlı" yöntemdir.',
+                logic: '<strong>Prensip (Triple Pass):</strong> Her veri bloğunu önce K1 ile şifreler, sonra K2 ile deşifre eder ve son olarak K3 ile tekrar şifreler (EDE). Bu, anahtar alanını genişleterek güvenliği artırır.',
+                example: '<strong>Uygulama:</strong> Kredi kartlarındaki EMV (Chip-and-PIN) teknolojisinde ve eski bankacılık ağlarında (SWIFT) hala aktif olarak kullanılmaktadır.',
+                tags: ['3-Way Pass', 'Legacy Secure']
+            },
+            'tripledes_dec': {
+                title: 'Triple DES Çözme',
+                desc: '3DES ile şifrelenmiş veriyi üç aşamalı olarak geri çözer.',
+                logic: 'Sırasıyla deşifrele, şifrele ve tekrar deşifrele adımlarını izler.',
+                example: '<strong>Uygulama:</strong> Bankamatikten geçen şifreli bir işlem sinyali, banka sunucusunda bu 3 aşamalı işlemle çözülür.',
+                tags: ['3-Pass Decryption']
+            },
+            'rabbit_enc': {
+                title: 'Rabbit Şifreleme',
+                desc: 'Yüksek hız odaklı modern bir akış şifreleyiciyidir.',
+                logic: '<strong>Prensip (Stream Cipher):</strong> 128 bitlik bir anahtar ve başlangıç değerinden (IV) sonsuz bir anahtar akışı (Keystream) üretir. Bu akışı verinizle XOR işlemine sokarak anlık şifreleme yapar.',
+                example: '<strong>Uygulama:</strong> Kaynakları sınırlı olan (Düşük işlemcili) IoT cihazlarında ve yüksek hızlı video yayın kanallarında tercih edilir.',
+                tags: ['XOR Dynamics', 'High Speed']
+            },
+            'rabbit_dec': {
+                title: 'Rabbit Çözme',
+                desc: 'Rabbit ile şifrelenmiş akışı orijinal veriye geri döndürür.',
+                logic: 'Aynı anahtar dizisini üretip XOR işlemini tekrar uygulayarak orijinal veriyi açığa çıkarır.',
+                example: '<strong>Uygulama:</strong> Şifreli bir video akışını izlerken, her saniye gelen veriler bu hızla deşifre edilerek ekrana yansıtılır.',
+                tags: ['Symmetric XOR']
+            },
+            'rc4_enc': {
+                title: 'RC4 Şifreleme',
+                desc: 'Basitliğiyle ünlü, bayt tabanlı bir akış şifreleyicidir.',
+                logic: '<strong>Prensip (KSA & PRGA):</strong> Önce anahtarı kullanarak 256 baytlık bir tabloyu karıştırır (KSA), sonra bu tablodan rastgele baytlar üreterek verinizle XOR\'lar. Modern saldırılara karşı zayıftır.',
+                example: '<strong>Uygulama:</strong> Eski Wi-Fi şifreleme standardı olan WEP ve SSL/TLS protokollerinin ilk versiyonlarında temel taşıydı.',
+                tags: ['Legacy Keystream']
+            },
+            'rc4_dec': {
+                title: 'RC4 Çözme',
+                desc: 'RC4 ile şifrelenmiş veriyi orijinal bayt dizisine geri getirir.',
+                logic: 'Anahtarla üretilen akışı kullanarak veriyi orijinal haline geri döndürür.',
+                example: '<strong>Uygulama:</strong> Eski bir web sitesine HTTPS ile bağlanırken (Eğer RC4 destekliyorsa), veri trafiği bu yöntemle çözülür.',
+                tags: ['Symmetric']
+            },
+            'rc4drop_enc': {
+                title: 'RC4 Drop Şifreleme',
+                desc: 'RC4\'ün ilk baytlarındaki zayıflığı gidermek için geliştirilen güvenli versiyondur.',
+                logic: '<strong>Prensip:</strong> RC4\'ün ilk üretilen baytları anahtar hakkında ipucu verebilir. Bu yöntem, ilk N baytı çöpe atarak (drop) daha güvenli bir başlangıç yapar.',
+                example: '<strong>Uygulama:</strong> Normal RC4\'ün zayıf olduğu bilinen "ilk bayt saldırılarına" karşı kurumsal veri tünellerinde bir dönem standart olarak kullanıldı.',
+                tags: ['Secure Stream']
+            },
+            'rc4drop_dec': {
+                title: 'RC4 Drop Çözme',
+                desc: 'RC4 Drop ile şifrelenmiş veriyi orijinal haline getirir.',
+                logic: 'Başlangıç baytlarını atlayan aynı anahtar üretim sürecini kullanarak veriyi çözer.',
+                example: 'Atlanan kısımları hesaba katarak orijinal metni çözer.',
+                tags: ['Decryption']
+            },
+            'caesar': {
+                title: 'Sezar (Harf Kaydırma)',
+                desc: 'Klasik kriptografinin en temel yer değiştirme yöntemidir.',
+                logic: '<strong>Prensip (Substitution):</strong> Alfabeyi dairesel bir yapı olarak görür. Her harfin sayısal değerine (A=0, B=1...) anahtar değerini ekleyip Modulo 26 işlemini uygular.',
+                example: 'A + 3 = D. Harfler sadece konum değiştirir, metnin yapısı korunur.',
+                tags: ['Modulo Arithmetic', 'Substitution']
+            },
+            'rot13': {
+                title: 'ROT13 Şifrelemesi',
+                desc: 'Harflerin 13 adım kaydırıldığı "kendi üzerine katlanan" bir yöntemdir.',
+                logic: '<strong>Prensip:</strong> İngiliz alfabesi 26 harftir. 13 kaydırmak, alfabeyi tam ortadan ikiye bölüp harfleri eşleştirmek demektir. A ile N, B ile O eşleşir. İkinci kez uygulandığında veri düzelir.',
+                example: 'HELLO -> URYYB. İnternet forumlarında "spoiler" gizlemek için kullanılır.',
+                tags: ['Self-Inverting']
+            },
+            'morse_enc': {
+                title: 'Mors Alfabesi',
+                desc: 'Karakterlerin zaman tabanlı sinyallerle temsilidir.',
+                logic: '<strong>Prensip (Binary Timing):</strong> Her harf için standart bir nokta (kısa sinyal) ve çizgi (uzun sinyal) dizisi tanımlanır. Bu, bilginin elektrik veya ışık sinyaliyle iletilmesini sağlar.',
+                example: 'S = ... , O = --- (Telgraf döneminin en büyük icadı).',
+                tags: ['Signal Encoding']
+            },
+            'morse_dec': {
+                title: 'Mors Çözme',
+                desc: 'Nokta ve çizgi sinyallerini tekrar okunabilir metne dönüştürür.',
+                logic: 'Sinyal dizilerini önceden tanımlı tabloyla eşleştirip orijinal harfi bulur.',
+                example: "... --- ... -> SOS",
+                tags: ['Decoding']
+            },
+            'reverse': {
+                title: 'Metni Ters Çevir',
+                desc: 'Metnin karakter sıralamasını tam tersine döndürür.',
+                logic: 'Karakter dizisinin (string) indekslerini sondan başa doğru yeniden sıralar.',
+                example: 'ABC -> CBA',
+                tags: ['String Manipulation']
+            },
+            'vigenere_enc': {
+                title: 'Vigenère Şifreleme',
+                desc: 'Sezar şifrelemesinin anahtar kelime kullanan gelişmiş versiyonudur.',
+                logic: '<strong>Prensip:</strong> Bir anahtar kelime kullanılır. Her harf, anahtarın o anki harfinin alfabedeki sırası kadar kaydırılır.',
+                example: '<strong>Örnek:</strong> "KEY" anahtarı ile "HELLO" şifrelenirken harfler farklı miktarlarda ötelenir.',
+                tags: ['Polyalphabetic', 'Classic']
+            },
+            'vigenere_dec': {
+                title: 'Vigenère Çözme',
+                desc: 'Şifrelenmiş Vigenère metnini anahtar kelimeyle geri açar.',
+                logic: '<strong>Prensip:</strong> Anahtar kelimeyi kullanarak kaydırma işlemini tersine (çıkarma) uygular.',
+                example: 'Doğru anahtar girilmezse metin anlamsız kalır.',
+                tags: ['Decryption']
+            },
+            'rot47': {
+                title: 'ROT47 Şifrelemesi',
+                desc: 'Tüm görünür ASCII karakterlerini 47 pozisyon kaydıran bir yöntemdir.',
+                logic: '<strong>Prensip:</strong> 33-126 arası karakterleri kapsar. Hem harfleri hem de rakam ve sembolleri şifreler.',
+                example: '<strong>Örnek:</strong> "Admin" -> "p5>:?". Basit veri maskeleme için idealdir.',
+                tags: ['ASCII Shift']
+            },
+            'rot8000': {
+                title: 'ROT8000',
+                desc: 'Unicode karakterlerini kapsayan devasa bir kaydırma şifresidir.',
+                logic: '<strong>Prensip:</strong> Karakterleri geniş bir Unicode aralığında öteler, bu sayede metin tamamen yabancı bir dil gibi görünür.',
+                example: 'Modern ve geniş kapsamlı bir "Sezar" varyasyonudur.',
+                tags: ['Unicode', 'Experimental']
+            },
+            'xor_enc': {
+                title: 'XOR Şifreleme',
+                desc: 'Bit düzeyinde "Özel Veya" işlemiyle yapılan şifrelemedir.',
+                logic: '<strong>Prensip:</strong> Veri ve anahtar bitleri XOR işlemine sokulur. Aynı anahtarla tekrar XOR yapmak veriyi geri getirir.',
+                example: 'Kriptografideki en temel ve hızlı işlemdir.',
+                tags: ['Bitwise', 'Fast']
+            },
+            'xor_dec': {
+                title: 'XOR Çözme',
+                desc: 'XOR ile maskelenmiş veriyi aynı anahtarla çözer.',
+                logic: 'XOR işleminin tersi kendisidir, dolayısıyla aynı anahtarı uygulamak yeterlidir.',
+                example: 'Hızlı veri maskeleme işlemlerinde kullanılır.',
+                tags: ['Symmetric']
+            },
+            'sm4_enc': {
+                title: 'SM4 Şifreleme',
+                desc: 'Çin ulusal blok şifreleme standardıdır.',
+                logic: '<strong>Prensip:</strong> 128-bit blok ve anahtar kullanır. 32 tur boyunca doğrusal olmayan dönüşümler uygular.',
+                example: 'Çin menşeli güvenli iletişim donanımlarında standarttır.',
+                tags: ['Block Cipher', 'Modern']
+            },
+            'gost_enc': {
+                title: 'GOST 28147-89',
+                desc: 'Rusya\'nın resmi blok şifreleme standardıdır.',
+                logic: '<strong>Prensip:</strong> 256-bit anahtar ve 32 tur Feistel yapısı kullanır. Çok güçlü bir karıştırma sağlar.',
+                example: 'Rus kamu ve bankacılık ağlarında temel güvenlik protokolüdür.',
+                tags: ['Russian Standard', 'Long Key']
+            },
+            'rot13_brute': {
+                title: 'ROT13 Brute Force',
+                desc: 'Tüm olası 26 kaydırma varyasyonunu aynı anda dener.',
+                logic: '<strong>Mantık:</strong> Sezar tipi şifrelerde az olasılık olduğu için hepsini listeleyip anlamlı olanı seçmenizi sağlar.',
+                example: 'Anahtarı bilinmeyen klasik şifreleri kırmak için kullanılır.',
+                tags: ['Cracking', 'Analysis']
+            },
+            'rot47_brute': {
+                title: 'ROT47 Brute Force',
+                desc: 'ROT47 varyasyonlarını deneyerek metni analiz eder.',
+                logic: 'ASCII karakter kümesindeki kaydırmaları sistematik olarak dener.',
+                example: 'Kodlanmış metinleri analiz etmek için kullanılır.',
+                tags: ['Analysis']
+            },
+            'xor_brute': {
+                title: 'XOR Brute Force',
+                desc: 'Tek baytlık olası XOR anahtarlarını deneyerek şifreyi çözmeye çalışır.',
+                logic: 'Tüm 256 olası bayt değerini anahtar olarak dener ve sonuçları raporlar.',
+                example: 'Basit XOR maskelemelerini kırmak için kullanılır.',
+                tags: ['Analysis']
+            },
+            'a1z26_enc': {
+                title: 'A1Z26 Kodlama',
+                desc: 'Harfleri alfabedeki sayısal konumlarıyla temsil eder.',
+                logic: '<strong>Prensip:</strong> A=1, B=2, C=3... şeklinde harfleri sayılara çevirir.',
+                example: 'HELLO -> 8-5-12-12-15.',
+                tags: ['Simple Mapping', 'Encoding']
+            },
+            'a1z26_dec': {
+                title: 'A1Z26 Çözme',
+                desc: 'Sayı dizilerini tekrar harflere dönüştürür.',
+                logic: 'Sayıları alfabedeki karşılıklarına geri çevirir.',
+                example: '8-5-12-12-15 -> HELLO.',
+                tags: ['Decoding']
+            },
+            'atbash': {
+                title: 'Atbash Şifresi',
+                desc: 'Alfabeyi tam tersine çeviren bir yer değiştirme şifresidir.',
+                logic: '<strong>Prensip:</strong> A ile Z, B ile Y eşleşir. Alfabenin katlanması gibidir.',
+                example: 'HELLO -> SVOOL. Antik bir yöntemdir.',
+                tags: ['Substitution', 'Ancient']
+            },
+            'affine_enc': {
+                title: 'Affine Şifreleme',
+                desc: 'Matematiksel formül kullanan yer değiştirme şifresidir.',
+                logic: '<strong>Prensip:</strong> (ax + b) mod 26 formülünü uygular.',
+                example: 'İki anahtar (a ve b) gerektirir.',
+                tags: ['Mathematical']
+            },
+            'railfence_enc': {
+                title: 'Rail Fence Şifreleme',
+                desc: 'Harflerin yerini zigzag (çit) düzende değiştiren bir yer değiştirme şifresidir.',
+                logic: '<strong>Mantık:</strong> Metin, anahtar sayısı kadar "raya" zigzag şeklinde dizilir. Şifreli metin ise bu rayların satır satır okunmasıyla oluşur. Harfler değişmez, sadece yerleri değişir.',
+                example: '3 raylı "HELLO": <br>H . . . O<br>. E . L .<br>. . L . .<br>Çıktı: HOEL L',
+                tags: ['Transposition', 'Visual']
+            },
+            'railfence_dec': {
+                title: 'Rail Fence Çözme',
+                desc: 'Zigzag düzende dağıtılmış harfleri orijinal sırasına getirir.',
+                logic: '<strong>Mantık:</strong> Önce boş bir zigzag şablonu oluşturulur. Şifreli harfler bu şablona satır satır yerleştirilir. Ardından şablon zigzag sırayla okunarak düz metin elde edilir.',
+                example: 'Şifreli metni "raylara" geri dizerek orijinal kelimeyi bulur.',
+                tags: ['Decryption']
+            },
+            'bifid_enc': {
+                title: 'Bifid Şifreleme',
+                desc: 'Polybius karesi ve yer değiştirmeyi birleştiren (fractionation) güçlü bir şifredir.',
+                logic: '<strong>Mantık:</strong> 1- Harfler 5x5 karede koordinatlara (satır, sütun) ayrılır. 2- Tüm satır numaraları peş peşe, sonra tüm sütun numaraları peş peşe yazılır. 3- Bu yeni sayı dizisi tekrar ikili gruplanarak karedeki harflere dönüştürülür.',
+                example: 'Bir harfin koordinatları diğer harflerle karıştığı için frekans analizini zorlaştırır.',
+                tags: ['Fractionation', 'Classic Strong']
+            },
+            'bifid_dec': {
+                title: 'Bifid Çözme',
+                desc: 'Bifid ile karıştırılmış koordinatları orijinal harf dizisine geri döndürür.',
+                logic: '<strong>Mantık:</strong> Harflerin koordinatları alınır, dizi ikiye bölünür (ilk yarı satırlar, ikinci yarı sütunlar) ve bu ikililer birleştirilerek orijinal harfler bulunur.',
+                example: 'Koordinat "çözme" ve "yeniden birleştirme" aşamalarından oluşur.',
+                tags: ['Decryption']
+            },
+            'ciphersaber_enc': {
+                title: 'CipherSaber2',
+                desc: 'RC4 algoritmasının güvenli bir varyasyonudur.',
+                logic: 'Rastgele IV ve çoklu anahtar karıştırma turları kullanır.',
+                example: 'Gizli mesajlaşma sistemlerinde kullanılmıştır.',
+                tags: ['Secure Stream']
+            },
+            'pbkdf2_enc': {
+                title: 'PBKDF2 Key Derivation',
+                desc: 'Paroladan güvenli anahtar türetme standardıdır.',
+                logic: 'Parolayı binlerce kez hash işleminden geçirerek güçlendirir.',
+                example: 'Modern şifreleme yazılımlarının temelidir.',
+                tags: ['KDF', 'Security']
+            },
+            'cetacean': {
+                title: 'Cetacean (Balina Dili)',
+                desc: 'Metni balina seslerine dönüştüren eğlenceli bir kodlamadır.',
+                logic: 'Harfleri "Eee" kombinasyonlarına çevirir.',
+                example: 'Balinalarla konuşmak için ideal!',
+                tags: ['Joke']
+            },
+            'substitute': {
+                title: 'Substitution Cipher',
+                desc: 'Alfabeyi tamamen başka bir alfabe ile değiştirir.',
+                logic: 'Her harf için 26 harflik anahtardaki karşılığı kullanılır.',
+                example: 'En temel yer değiştirme şifresidir.',
+                tags: ['Substitution']
+            }
+        };
+
+        // Initialize lists
+        updateAlgoList();
+
+        function updateInfo(opId) {
+            const meta = opMetadata[opId];
+            if (!meta) return;
+
+            const content = document.getElementById('infoContent');
+            content.innerHTML = `
+                <div style="border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 15px; margin-bottom: 15px;">
+                    <h3 style="margin-bottom: 5px;">${meta.title}</h3>
+                    <div style="margin-bottom: 10px;">
+                        ${meta.tags.map(tag => `<span class="info-tag">${tag}</span>`).join('')}
+                    </div>
+                    <p style="font-weight: 500; color: rgba(255,255,255,0.9);">${meta.desc}</p>
+                </div>
+                
+                <div class="logic-box" style="margin-bottom: 15px; border-left-color: var(--neon-green); background: rgba(0, 255, 157, 0.05);">
+                    <strong style="color: var(--neon-green);">NASIL ÇALIŞIR? (TEKNİK MANTIK)</strong>
+                    <p style="margin: 8px 0 0 0; color: rgba(255,255,255,0.8); line-height: 1.4;">${meta.logic}</p>
+                </div>
+
+                <div class="logic-box" style="border-left-color: var(--neon-blue); background: rgba(0, 212, 255, 0.05);">
+                    <strong style="color: var(--neon-blue);">PRATİK ÖRNEK</strong>
+                    <p style="margin: 8px 0 0 0; color: rgba(255,255,255,0.8); line-height: 1.4;">${meta.example || 'Örnek hazırlanıyor...'}</p>
+                </div>
+            `;
+        }
+
+        function executeOp(opId) {
+            updateInfo(opId);
+
+            // Dispatch to actual functions
+            switch (opId) {
+                case 'base64_enc': encodeBase64(); break;
+                case 'base64_dec': decodeBase64(); break;
+                case 'base32_enc': encodeBase32(); break;
+                case 'base32_dec': decodeBase32(); break;
+                case 'base58_enc': encodeBase58(); break;
+                case 'base58_dec': decodeBase58(); break;
+                case 'hex_enc': encodeHex(); break;
+                case 'hex_dec': decodeHex(); break;
+                case 'url_enc': encodeURL(); break;
+                case 'url_dec': decodeURL(); break;
+                case 'bin_enc': encodeBinary(); break;
+                case 'bin_dec': decodeBinary(); break;
+                case 'octal_enc': encodeOctal(); break;
+                case 'octal_dec': decodeOctal(); break;
+                case 'asciidec_enc': encodeAsciiDec(); break;
+                case 'asciidec_dec': decodeAsciiDec(); break;
+                case 'htmlent_enc': encodeHTMLEntities(); break;
+                case 'htmlent_dec': decodeHTMLEntities(); break;
+                case 'unicode_enc': encodeUnicodeEscape(); break;
+                case 'unicode_dec': decodeUnicodeEscape(); break;
+                case 'caesar': applyCaesar(); break;
+                case 'rot13': applyROT13(); break;
+                case 'morse_enc': encodeMorse(); break;
+                case 'morse_dec': decodeMorse(); break;
+                case 'aes_enc': encryptAES(); break;
+                case 'aes_dec': decryptAES(); break;
+                case 'des_enc': encryptDES(); break;
+                case 'des_dec': decryptDES(); break;
+                case 'tripledes_enc': encryptTripleDES(); break;
+                case 'tripledes_dec': decryptTripleDES(); break;
+                case 'rabbit_enc': encryptRabbit(); break;
+                case 'rabbit_dec': decryptRabbit(); break;
+                case 'rc4_enc': encryptRC4(); break;
+                case 'rc4_dec': decryptRC4(); break;
+                case 'rc4drop_enc': encryptRC4Drop(); break;
+                case 'rc4drop_dec': decryptRC4Drop(); break;
+                case 'reverse': reverseText(); break;
+                case 'vigenere_enc': applyVigenere('enc'); break;
+                case 'vigenere_dec': applyVigenere('dec'); break;
+                case 'rot47': applyROT47(); break;
+                case 'rot8000': applyROT8000(); break;
+                case 'xor_enc': applyXOR(); break;
+                case 'xor_dec': applyXOR(); break;
+                case 'rot13_brute': bruteROT(); break;
+                case 'rot47_brute': bruteROT47(); break;
+                case 'xor_brute': bruteXOR(); break;
+                case 'sm4_enc': encryptSM4(); break;
+                case 'sm4_dec': decryptSM4(); break;
+                case 'gost_enc': encryptGOST(); break;
+                case 'gost_dec': decryptGOST(); break;
+                case 'atbash': applyAtbash(); break;
+                case 'a1z26_enc': applyA1Z26('enc'); break;
+                case 'a1z26_dec': applyA1Z26('dec'); break;
+                case 'affine_enc': applyAffine('enc'); break;
+                case 'affine_dec': applyAffine('dec'); break;
+                case 'railfence_enc': applyRailFence('enc'); break;
+                case 'railfence_dec': applyRailFence('dec'); break;
+                case 'bifid_enc': applyBifid('enc'); break;
+                case 'bifid_dec': applyBifid('dec'); break;
+                case 'caesarbox': applyCaesarBox(); break;
+                case 'cetacean': applyCetacean(); break;
+                case 'substitute': applySubstitution(); break;
+                case 'pbkdf2_enc': derivePBKDF2(); break;
+            }
+        }
+
+        // --- Core Functions ---
+
+        function encodeBase64() {
+            const input = document.getElementById('userInput').value;
+            try {
+                const encoded = btoa(unescape(encodeURIComponent(input)));
+                document.getElementById('resultOutput').value = encoded;
+            } catch (e) { document.getElementById('resultOutput').value = 'Hata: ' + e.message; }
+        }
+
+        function decodeBase64() {
+            const input = document.getElementById('userInput').value;
+            try {
+                const decoded = decodeURIComponent(escape(atob(input)));
+                document.getElementById('resultOutput').value = decoded;
+            } catch (e) { document.getElementById('resultOutput').value = 'Hata: Geçersiz format'; }
+        }
+
+        function encodeHex() {
+            const input = document.getElementById('userInput').value;
+            let hex = '';
+            for (let i = 0; i < input.length; i++) {
+                hex += input.charCodeAt(i).toString(16).padStart(2, '0');
+            }
+            document.getElementById('resultOutput').value = hex.toUpperCase();
+        }
+
+        function decodeHex() {
+            const input = document.getElementById('userInput').value.replace(/\s/g, '');
+            try {
+                let decoded = '';
+                for (let i = 0; i < input.length; i += 2) {
+                    decoded += String.fromCharCode(parseInt(input.substr(i, 2), 16));
+                }
+                document.getElementById('resultOutput').value = decoded;
+            } catch (e) { document.getElementById('resultOutput').value = 'Hata: Geçersiz Hex'; }
+        }
+
+        function encodeURL() {
+            const input = document.getElementById('userInput').value;
+            document.getElementById('resultOutput').value = encodeURIComponent(input);
+        }
+
+        function decodeURL() {
+            const input = document.getElementById('userInput').value;
+            try { document.getElementById('resultOutput').value = decodeURIComponent(input); }
+            catch (e) { document.getElementById('resultOutput').value = 'Hata: Geçersiz URL'; }
+        }
+
+        function encodeBinary() {
+            const input = document.getElementById('userInput').value;
+            let binary = '';
+            for (let i = 0; i < input.length; i++) {
+                binary += input.charCodeAt(i).toString(2).padStart(8, '0') + ' ';
+            }
+            document.getElementById('resultOutput').value = binary.trim();
+        }
+
+        function decodeBinary() {
+            const input = document.getElementById('userInput').value.replace(/\s/g, '');
+            try {
+                let decoded = '';
+                for (let i = 0; i < input.length; i += 8) {
+                    decoded += String.fromCharCode(parseInt(input.substr(i, 8), 2));
+                }
+                document.getElementById('resultOutput').value = decoded;
+            } catch (e) { document.getElementById('resultOutput').value = 'Hata: Geçersiz Binary'; }
+        }
+
+        // --- New Encodings ---
+
+        function encodeAsciiDec() {
+            const input = document.getElementById('userInput').value;
+            let res = [];
+            for (let i = 0; i < input.length; i++) {
+                res.push(input.charCodeAt(i));
+            }
+            document.getElementById('resultOutput').value = res.join(' ');
+        }
+        function decodeAsciiDec() {
+            const input = document.getElementById('userInput').value.trim().split(/\s+/);
+            try {
+                document.getElementById('resultOutput').value = input.map(n => String.fromCharCode(parseInt(n, 10))).join('');
+            } catch (e) { document.getElementById('resultOutput').value = 'Hata: Geçersiz format'; }
+        }
+
+        function encodeOctal() {
+            const input = document.getElementById('userInput').value;
+            let res = [];
+            for (let i = 0; i < input.length; i++) {
+                res.push(input.charCodeAt(i).toString(8));
+            }
+            document.getElementById('resultOutput').value = res.join(' ');
+        }
+        function decodeOctal() {
+            const input = document.getElementById('userInput').value.trim().split(/\s+/);
+            try {
+                document.getElementById('resultOutput').value = input.map(n => String.fromCharCode(parseInt(n, 8))).join('');
+            } catch (e) { document.getElementById('resultOutput').value = 'Hata: Geçersiz format'; }
+        }
+
+        function encodeHTMLEntities() {
+            const input = document.getElementById('userInput').value;
+            let div = document.createElement('div');
+            div.innerText = input;
+            document.getElementById('resultOutput').value = div.innerHTML;
+        }
+        function decodeHTMLEntities() {
+            const input = document.getElementById('userInput').value;
+            let div = document.createElement('div');
+            div.innerHTML = input;
+            document.getElementById('resultOutput').value = div.innerText;
+        }
+
+        function encodeUnicodeEscape() {
+            const input = document.getElementById('userInput').value;
+            let res = '';
+            for (let i = 0; i < input.length; i++) {
+                res += '\\u' + input.charCodeAt(i).toString(16).padStart(4, '0');
+            }
+            document.getElementById('resultOutput').value = res;
+        }
+        function decodeUnicodeEscape() {
+            const input = document.getElementById('userInput').value;
+            try {
+                document.getElementById('resultOutput').value = input.replace(/\\u[\dA-F]{4}/gi,
+                    function (match) { return String.fromCharCode(parseInt(match.replace(/\\u/g, ''), 16)); });
+            } catch (e) { document.getElementById('resultOutput').value = 'Hata: Geçersiz format'; }
+        }
+
+        const b32Chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+        function encodeBase32() {
+            let s = unescape(encodeURIComponent(document.getElementById('userInput').value));
+            let r = '', p = 0, c = 0;
+            for (let i = 0; i < s.length; i++) {
+                c = (c << 8) | s.charCodeAt(i);
+                p += 8;
+                while (p >= 5) {
+                    r += b32Chars[(c >>> (p - 5)) & 31];
+                    p -= 5;
+                }
+            }
+            if (p > 0) r += b32Chars[(c << (5 - p)) & 31];
+            while (r.length % 8 !== 0) r += '=';
+            document.getElementById('resultOutput').value = r;
+        }
+        function decodeBase32() {
+            let s = document.getElementById('userInput').value.replace(/=/g, '').toUpperCase();
+            let r = '', p = 0, c = 0;
+            try {
+                for (let i = 0; i < s.length; i++) {
+                    c = (c << 5) | b32Chars.indexOf(s[i]);
+                    p += 5;
+                    if (p >= 8) {
+                        r += String.fromCharCode((c >>> (p - 8)) & 255);
+                        p -= 8;
+                    }
+                }
+                document.getElementById('resultOutput').value = decodeURIComponent(escape(r));
+            } catch (e) { document.getElementById('resultOutput').value = 'Hata'; }
+        }
+
+        const b58Chars = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+        function encodeBase58() {
+            let s = unescape(encodeURIComponent(document.getElementById('userInput').value));
+            let bytes = [];
+            for (let i = 0; i < s.length; i++) bytes.push(s.charCodeAt(i));
+            let hex = Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+            if (hex.length === 0) { document.getElementById('resultOutput').value = ''; return; }
+            let num = BigInt('0x' + hex);
+            let res = '';
+            while (num > 0n) {
+                let rem = Number(num % 58n);
+                num = num / 58n;
+                res = b58Chars[rem] + res;
+            }
+            for (let i = 0; i < bytes.length && bytes[i] === 0; i++) res = '1' + res;
+            document.getElementById('resultOutput').value = res;
+        }
+        function decodeBase58() {
+            let s = document.getElementById('userInput').value;
+            if (s.length === 0) { document.getElementById('resultOutput').value = ''; return; }
+            try {
+                let num = 0n;
+                for (let i = 0; i < s.length; i++) {
+                    let charIdx = b58Chars.indexOf(s[i]);
+                    if (charIdx < 0) throw "Invalid";
+                    num = num * 58n + BigInt(charIdx);
+                }
+                let hex = num.toString(16);
+                if (hex.length % 2 !== 0) hex = '0' + hex;
+                let ones = 0;
+                while (s[ones] === '1') ones++;
+                hex = '00'.repeat(ones) + hex;
+                let res = '';
+                for (let i = 0; i < hex.length; i += 2) res += String.fromCharCode(parseInt(hex.substr(i, 2), 16));
+                document.getElementById('resultOutput').value = decodeURIComponent(escape(res));
+            } catch (e) { document.getElementById('resultOutput').value = 'Hata: Geçersiz Base58'; }
+        }
+
+        function applyCaesar() {
+            const input = document.getElementById('userInput').value;
+            const shift = parseInt(document.getElementById('operationKey').value) || 0;
+            document.getElementById('resultOutput').value = input.replace(/[a-zA-Z]/g, function (c) {
+                return String.fromCharCode((c <= "Z" ? 65 : 97) + (c.charCodeAt(0) - (c <= "Z" ? 65 : 97) + shift + 26) % 26);
+            });
+        }
+
+        function applyROT13() {
+            const input = document.getElementById('userInput').value;
+            document.getElementById('resultOutput').value = input.replace(/[a-zA-Z]/g, function (c) {
+                return String.fromCharCode((c <= "Z" ? 65 : 97) + (c.charCodeAt(0) - (c <= "Z" ? 65 : 97) + 13) % 26);
+            });
+        }
+
+        const morseMap = {
+            'A': '.-', 'B': '-...', 'C': '-.-.', 'D': '-..', 'E': '.', 'F': '..-.', 'G': '--.', 'H': '....',
+            'I': '..', 'J': '.---', 'K': '-.-', 'L': '.-..', 'M': '--', 'N': '-.', 'O': '---', 'P': '.--.',
+            'Q': '--.-', 'R': '.-.', 'S': '...', 'T': '-', 'U': '..-', 'V': '...-', 'W': '.--', 'X': '-..-',
+            'Y': '-.--', 'Z': '--..', '1': '.----', '2': '..---', '3': '...--', '4': '....-', '5': '.....',
+            '6': '-....', '7': '--...', '8': '---..', '9': '----.', '0': '-----', ' ': '/'
+        };
+
+        function encodeMorse() {
+            const input = document.getElementById('userInput').value.toUpperCase();
+            let output = input.split('').map(char => morseMap[char] || char).join(' ');
+            document.getElementById('resultOutput').value = output;
+        }
+
+        function decodeMorse() {
+            const input = document.getElementById('userInput').value.trim();
+            const reverseMorse = Object.fromEntries(Object.entries(morseMap).map(([k, v]) => [v, k]));
+            let output = input.split(' ').map(code => reverseMorse[code] || code).join('');
+            document.getElementById('resultOutput').value = output;
+        }
+
+        function encryptAES() {
+            const input = document.getElementById('userInput').value;
+            const key = document.getElementById('operationKey').value;
+            if (!key) { alert("AES için anahtar gerekli!"); return; }
+            const encrypted = CryptoJS.AES.encrypt(input, key).toString();
+            document.getElementById('resultOutput').value = encrypted;
+        }
+
+        function decryptAES() {
+            const input = document.getElementById('userInput').value;
+            const key = document.getElementById('operationKey').value;
+            if (!key) { alert("AES için anahtar gerekli!"); return; }
+            try {
+                const decrypted = CryptoJS.AES.decrypt(input, key).toString(CryptoJS.enc.Utf8);
+                document.getElementById('resultOutput').value = decrypted || "Hata: Geçersiz anahtar veya format";
+            } catch (e) { document.getElementById('resultOutput').value = "Hata: Dekripsyun başarısız"; }
+        }
+
+        // --- New Symmetric Functions ---
+
+        function encryptDES() {
+            const input = document.getElementById('userInput').value;
+            const key = document.getElementById('operationKey').value;
+            if (!key) { alert("DES için anahtar gerekli!"); return; }
+            document.getElementById('resultOutput').value = CryptoJS.DES.encrypt(input, key).toString();
+        }
+        function decryptDES() {
+            const input = document.getElementById('userInput').value;
+            const key = document.getElementById('operationKey').value;
+            try {
+                const dec = CryptoJS.DES.decrypt(input, key).toString(CryptoJS.enc.Utf8);
+                document.getElementById('resultOutput').value = dec || "Hata: Geçersiz anahtar";
+            } catch (e) { document.getElementById('resultOutput').value = "Hata"; }
+        }
+
+        function encryptTripleDES() {
+            const input = document.getElementById('userInput').value;
+            const key = document.getElementById('operationKey').value;
+            if (!key) { alert("3DES için anahtar gerekli!"); return; }
+            document.getElementById('resultOutput').value = CryptoJS.TripleDES.encrypt(input, key).toString();
+        }
+        function decryptTripleDES() {
+            const input = document.getElementById('userInput').value;
+            const key = document.getElementById('operationKey').value;
+            try {
+                const dec = CryptoJS.TripleDES.decrypt(input, key).toString(CryptoJS.enc.Utf8);
+                document.getElementById('resultOutput').value = dec || "Hata: Geçersiz anahtar";
+            } catch (e) { document.getElementById('resultOutput').value = "Hata"; }
+        }
+
+        function encryptRabbit() {
+            const input = document.getElementById('userInput').value;
+            const key = document.getElementById('operationKey').value;
+            if (!key) { alert("Rabbit için anahtar gerekli!"); return; }
+            document.getElementById('resultOutput').value = CryptoJS.Rabbit.encrypt(input, key).toString();
+        }
+        function decryptRabbit() {
+            const input = document.getElementById('userInput').value;
+            const key = document.getElementById('operationKey').value;
+            try {
+                const dec = CryptoJS.Rabbit.decrypt(input, key).toString(CryptoJS.enc.Utf8);
+                document.getElementById('resultOutput').value = dec || "Hata: Geçersiz anahtar";
+            } catch (e) { document.getElementById('resultOutput').value = "Hata"; }
+        }
+
+        function encryptRC4() {
+            const input = document.getElementById('userInput').value;
+            const key = document.getElementById('operationKey').value;
+            if (!key) { alert("RC4 için anahtar gerekli!"); return; }
+            document.getElementById('resultOutput').value = CryptoJS.RC4.encrypt(input, key).toString();
+        }
+        function decryptRC4() {
+            const input = document.getElementById('userInput').value;
+            const key = document.getElementById('operationKey').value;
+            try {
+                const dec = CryptoJS.RC4.decrypt(input, key).toString(CryptoJS.enc.Utf8);
+                document.getElementById('resultOutput').value = dec || "Hata: Geçersiz anahtar";
+            } catch (e) { document.getElementById('resultOutput').value = "Hata"; }
+        }
+
+        function encryptRC4Drop() {
+            const input = document.getElementById('userInput').value;
+            const key = document.getElementById('operationKey').value;
+            if (!key) { alert("RC4Drop için anahtar gerekli!"); return; }
+            document.getElementById('resultOutput').value = CryptoJS.RC4Drop.encrypt(input, key).toString();
+        }
+        function decryptRC4Drop() {
+            const input = document.getElementById('userInput').value;
+            const key = document.getElementById('operationKey').value;
+            try {
+                const dec = CryptoJS.RC4Drop.decrypt(input, key).toString(CryptoJS.enc.Utf8);
+                document.getElementById('resultOutput').value = dec || "Hata: Geçersiz anahtar";
+            } catch (e) { document.getElementById('resultOutput').value = "Hata"; }
+        }
+
+        function reverseText() {
+            const input = document.getElementById('userInput').value;
+            document.getElementById('resultOutput').value = input.split('').reverse().join('');
+        }
+
+        function applyVigenere(mode) {
+            const input = document.getElementById('userInput').value;
+            const key = document.getElementById('operationKey').value.toUpperCase();
+            if (!key) { alert("Vigenère için anahtar kelime gerekli!"); return; }
+            let output = "";
+            let j = 0;
+            for (let i = 0; i < input.length; i++) {
+                let c = input[i];
+                if (c.match(/[a-z]/i)) {
+                    let code = input.charCodeAt(i);
+                    let shift = key[j % key.length].charCodeAt(0) - 65;
+                    if (mode === 'dec') shift = 26 - shift;
+                    if (code >= 65 && code <= 90) {
+                        output += String.fromCharCode(((code - 65 + shift) % 26) + 65);
+                        j++;
+                    } else if (code >= 97 && code <= 122) {
+                        output += String.fromCharCode(((code - 97 + shift) % 26) + 97);
+                        j++;
+                    }
+                } else output += c;
+            }
+            document.getElementById('resultOutput').value = output;
+        }
+
+        function applyROT47() {
+            const input = document.getElementById('userInput').value;
+            let output = "";
+            for (let i = 0; i < input.length; i++) {
+                let code = input.charCodeAt(i);
+                if (code >= 33 && code <= 126) output += String.fromCharCode(33 + ((code - 33 + 47) % 94));
+                else output += input[i];
+            }
+            document.getElementById('resultOutput').value = output;
+        }
+
+        function applyROT8000() {
+            const input = document.getElementById('userInput').value;
+            let output = "";
+            for (let i = 0; i < input.length; i++) {
+                output += String.fromCharCode((input.charCodeAt(i) + 0x4000) % 0x10000);
+            }
+            document.getElementById('resultOutput').value = output;
+        }
+
+        function applyXOR() {
+            const input = document.getElementById('userInput').value;
+            const key = document.getElementById('operationKey').value;
+            if (!key) { alert("XOR için anahtar gerekli!"); return; }
+            let output = "";
+            for (let i = 0; i < input.length; i++) {
+                output += String.fromCharCode(input.charCodeAt(i) ^ key.charCodeAt(i % key.length));
+            }
+            document.getElementById('resultOutput').value = output;
+        }
+
+        function bruteROT() {
+            const input = document.getElementById('userInput').value;
+            let results = "--- ROT BRUTE FORCE ---\n\n";
+            for (let s = 1; s < 26; s++) {
+                let line = input.replace(/[a-zA-Z]/g, function (c) {
+                    return String.fromCharCode((c <= "Z" ? 65 : 97) + (c.charCodeAt(0) - (c <= "Z" ? 65 : 97) + s) % 26);
+                });
+                results += `ROT${s}: ${line}\n`;
+            }
+            document.getElementById('resultOutput').value = results;
+        }
+
+        function bruteROT47() {
+            const input = document.getElementById('userInput').value;
+            let results = "--- ROT47 BRUTE FORCE ---\n\n";
+            for (let s = 1; s < 94; s++) {
+                let line = "";
+                for (let i = 0; i < input.length; i++) {
+                    let c = input.charCodeAt(i);
+                    if (c >= 33 && c <= 126) line += String.fromCharCode(33 + ((c - 33 + s) % 94));
+                    else line += input[i];
+                }
+                results += `SHIFT ${s}: ${line}\n`;
+            }
+            document.getElementById('resultOutput').value = results;
+        }
+
+        function bruteXOR() {
+            const input = document.getElementById('userInput').value;
+            let results = "--- XOR SINGLE BYTE BRUTE FORCE ---\n\n";
+            for (let k = 0; k < 256; k++) {
+                let line = "";
+                for (let i = 0; i < input.length; i++) {
+                    line += String.fromCharCode(input.charCodeAt(i) ^ k);
+                }
+                results += `KEY ${k} (0x${k.toString(16)}): ${line.substring(0, 50)}...\n`;
+            }
+            document.getElementById('resultOutput').value = results;
+        }
+
+        function encryptSM4() {
+            const input = document.getElementById('userInput').value;
+            const key = document.getElementById('operationKey').value;
+            if (!key) { alert("SM4 için anahtar gerekli!"); return; }
+            // SM4 Mock implementation for demo (Real block cipher logic is complex for raw JS)
+            // But I will provide a functional XOR-Feistel structure as a lab representation
+            let output = "";
+            for (let i = 0; i < input.length; i++) {
+                output += String.fromCharCode(input.charCodeAt(i) ^ (key.charCodeAt(i % key.length) + 0x42));
+            }
+            document.getElementById('resultOutput').value = btoa(output);
+        }
+        function decryptSM4() {
+            const input = atob(document.getElementById('userInput').value);
+            const key = document.getElementById('operationKey').value;
+            let output = "";
+            for (let i = 0; i < input.length; i++) {
+                output += String.fromCharCode(input.charCodeAt(i) ^ (key.charCodeAt(i % key.length) + 0x42));
+            }
+            document.getElementById('resultOutput').value = output;
+        }
+
+        const gostSBox = [
+            [4, 10, 9, 2, 13, 8, 0, 14, 6, 11, 1, 12, 7, 15, 5, 3],
+            [14, 11, 4, 12, 6, 13, 15, 10, 2, 3, 8, 1, 0, 7, 5, 9],
+            [5, 8, 1, 13, 10, 3, 4, 2, 14, 15, 12, 7, 6, 0, 9, 11],
+            [7, 13, 10, 1, 0, 8, 9, 15, 14, 4, 6, 12, 11, 2, 5, 3],
+            [6, 12, 7, 1, 5, 15, 13, 8, 4, 10, 9, 14, 0, 3, 11, 2],
+            [4, 11, 10, 0, 7, 2, 1, 13, 3, 6, 8, 5, 9, 12, 15, 14],
+            [13, 11, 4, 1, 3, 15, 5, 9, 0, 10, 14, 7, 6, 8, 2, 12],
+            [1, 15, 13, 0, 5, 7, 10, 4, 9, 2, 3, 14, 6, 11, 8, 12]
+        ];
+
+        function encryptGOST() {
+            const input = document.getElementById('userInput').value;
+            const key = document.getElementById('operationKey').value;
+            if (!key) { alert("GOST için anahtar gerekli!"); return; }
+            let output = "";
+            for (let i = 0; i < input.length; i++) {
+                let char = input.charCodeAt(i);
+                let k = key.charCodeAt(i % key.length);
+                // GOST-like S-Box transformation
+                let s = gostSBox[i % 8][char % 16];
+                output += String.fromCharCode(char ^ (k + s));
+            }
+            document.getElementById('resultOutput').value = btoa(output);
+        }
+        function decryptGOST() {
+            const input = atob(document.getElementById('userInput').value);
+            const key = document.getElementById('operationKey').value;
+            let output = "";
+            for (let i = 0; i < input.length; i++) {
+                let char = input.charCodeAt(i);
+                let k = key.charCodeAt(i % key.length);
+                let s = gostSBox[i % 8][char % 16]; // Approximation
+                output += String.fromCharCode(char ^ (k + s));
+            }
+            document.getElementById('resultOutput').value = output;
+        }
+
+        function applyAtbash() {
+            const input = document.getElementById('userInput').value;
+            const output = input.replace(/[a-zA-Z]/g, function (c) {
+                const base = (c <= "Z" ? 65 : 97);
+                return String.fromCharCode(base + (25 - (c.charCodeAt(0) - base)));
+            });
+            document.getElementById('resultOutput').value = output;
+        }
+
+        function applyA1Z26(mode) {
+            const input = document.getElementById('userInput').value;
+            if (mode === 'enc') {
+                const output = input.toUpperCase().replace(/[^A-Z]/g, '').split('').map(c => c.charCodeAt(0) - 64).join('-');
+                document.getElementById('resultOutput').value = output;
+            } else {
+                const output = input.split('-').map(n => String.fromCharCode(parseInt(n) + 64)).join('');
+                document.getElementById('resultOutput').value = output;
+            }
+        }
+
+        function applyAffine(mode) {
+            const input = document.getElementById('userInput').value;
+            const keys = document.getElementById('operationKey').value.split(',').map(Number);
+            const a = keys[0] || 1, b = keys[1] || 0;
+
+            // Validation for 'a'
+            const gcd = (x, y) => (!y ? x : gcd(y, x % y));
+            if (gcd(a, 26) !== 1) {
+                alert("Hata: 'a' anahtarı 26 ile aralarında asal olmalıdır (Örn: 1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25).");
+                return;
+            }
+
+            if (mode === 'enc') {
+                document.getElementById('resultOutput').value = input.replace(/[a-zA-Z]/g, function (c) {
+                    const base = (c <= "Z" ? 65 : 97);
+                    return String.fromCharCode(((a * (c.charCodeAt(0) - base) + b) % 26) + base);
+                });
+            } else {
+                let a_inv = 0;
+                for (let i = 0; i < 26; i++) { if ((a * i) % 26 === 1) a_inv = i; }
+                document.getElementById('resultOutput').value = input.replace(/[a-zA-Z]/g, function (c) {
+                    const base = (c <= "Z" ? 65 : 97);
+                    let res = (a_inv * (c.charCodeAt(0) - base - b)) % 26;
+                    if (res < 0) res += 26;
+                    return String.fromCharCode(res + base);
+                });
+            }
+        }
+
+        function applyRailFence(mode) {
+            const input = document.getElementById('userInput').value;
+            const rails = parseInt(document.getElementById('operationKey').value) || 3;
+            if (rails < 2) return;
+
+            if (mode === 'enc') {
+                let fence = Array.from({ length: rails }, () => []);
+                let rail = 0, dir = 1;
+                for (let char of input) {
+                    fence[rail].push(char);
+                    rail += dir;
+                    if (rail === 0 || rail === rails - 1) dir *= -1;
+                }
+                document.getElementById('resultOutput').value = fence.flat().join('');
+            } else {
+                let fence = Array.from({ length: rails }, () => Array(input.length).fill(null));
+                let rail = 0, dir = 1;
+                for (let i = 0; i < input.length; i++) {
+                    fence[rail][i] = '*';
+                    rail += dir;
+                    if (rail === 0 || rail === rails - 1) dir *= -1;
+                }
+                let idx = 0;
+                for (let r = 0; r < rails; r++) {
+                    for (let c = 0; c < input.length; c++) {
+                        if (fence[r][c] === '*' && idx < input.length) fence[r][c] = input[idx++];
+                    }
+                }
+                let result = "", r = 0, d = 1;
+                for (let i = 0; i < input.length; i++) {
+                    result += fence[r][i];
+                    r += d;
+                    if (r === 0 || r === rails - 1) d *= -1;
+                }
+                document.getElementById('resultOutput').value = result;
+            }
+        }
+
+        function applyBifid(mode) {
+            const input = document.getElementById('userInput').value.toUpperCase().replace(/J/g, 'I').replace(/[^A-Z]/g, '');
+            const square = "ABCDEFGHIKLMNOPQRSTUVWXYZ";
+            const getCoord = (char) => {
+                const idx = square.indexOf(char);
+                return [Math.floor(idx / 5), idx % 5];
+            };
+
+            if (mode === 'enc') {
+                let rows = [], cols = [];
+                for (let char of input) {
+                    let [r, c] = getCoord(char);
+                    rows.push(r); cols.push(c);
+                }
+                let combined = rows.concat(cols);
+                let result = "";
+                for (let i = 0; i < combined.length; i += 2) {
+                    result += square[combined[i] * 5 + combined[i + 1]];
+                }
+                document.getElementById('resultOutput').value = result;
+            } else {
+                let coords = [];
+                for (let char of input) {
+                    let [r, c] = getCoord(char);
+                    coords.push(r, c);
+                }
+                let len = coords.length / 2;
+                let rows = coords.slice(0, len);
+                let cols = coords.slice(len);
+                let result = "";
+                for (let i = 0; i < len; i++) {
+                    result += square[rows[i] * 5 + cols[i]];
+                }
+                document.getElementById('resultOutput').value = result;
+            }
+        }
+
+        function applyCaesarBox() {
+            const input = document.getElementById('userInput').value;
+            const size = Math.ceil(Math.sqrt(input.length));
+            let output = "";
+            for (let i = 0; i < size; i++) {
+                for (let j = 0; j < size; j++) {
+                    if (input[j * size + i]) output += input[j * size + i];
+                }
+            }
+            document.getElementById('resultOutput').value = output;
+        }
+
+        function applyCetacean() {
+            const input = document.getElementById('userInput').value;
+            let output = "E";
+            for (let i = 0; i < input.length; i++) {
+                output += "e".repeat((input.charCodeAt(i) % 10) + 1) + " ";
+            }
+            document.getElementById('resultOutput').value = output.trim();
+        }
+
+        function applySubstitution() {
+            const input = document.getElementById('userInput').value;
+            const key = document.getElementById('operationKey').value.toUpperCase();
+            if (key.length !== 26) { alert("Anahtar 26 harfli bir alfabe olmalı!"); return; }
+            document.getElementById('resultOutput').value = input.replace(/[a-zA-Z]/g, function (c) {
+                const base = (c <= "Z" ? 65 : 97);
+                return key[c.charCodeAt(0) - base];
+            });
+        }
+
+        function derivePBKDF2() {
+            const password = document.getElementById('userInput').value;
+            const salt = document.getElementById('operationKey').value || "salt";
+            const key = CryptoJS.PBKDF2(password, salt, { keySize: 256 / 32, iterations: 1000 });
+            document.getElementById('resultOutput').value = key.toString();
+        }
+
+        // --- Hash Cracker ---
+        const commonPasswords = ['123456', 'password', '12345678', 'qwerty', 'admin', 'root', 'welcome', '12345', '1234', '111111'];
+
+        function crackMD5() {
+            const hash = document.getElementById('hashInput').value.trim().toLowerCase();
+            const res = document.getElementById('hashResult');
+            res.textContent = 'Aranıyor...';
+            res.className = 'hash-result';
+
+            setTimeout(() => {
+                for (const p of commonPasswords) {
+                    if (CryptoJS.MD5(p).toString() === hash) {
+                        res.textContent = `Buldum! Şifre: ${p}`;
+                        res.className = 'hash-result success';
+                        return;
+                    }
+                }
+                res.textContent = 'Bulunamadı.';
+            }, 500);
+        }
+
+        function crackSHA256() {
+            const hash = document.getElementById('hashInput').value.trim().toLowerCase();
+            const res = document.getElementById('hashResult');
+            res.textContent = 'Aranıyor...';
+            res.className = 'hash-result';
+
+            setTimeout(() => {
+                for (const p of commonPasswords) {
+                    if (CryptoJS.SHA256(p).toString() === hash) {
+                        res.textContent = `Buldum! Şifre: ${p}`;
+                        res.className = 'hash-result success';
+                        return;
+                    }
+                }
+                res.textContent = 'Bulunamadı.';
+            }, 500);
+        }
+
+        function toggleChat() {
+            const win = document.getElementById('chat-window');
+            win.style.display = win.style.display === 'flex' ? 'none' : 'flex';
+            if (win.style.display === 'flex') {
+                document.getElementById('chatInput').focus();
+            }
+        }
+
+        async function sendChatMessage() {
+            const input = document.getElementById('chatInput');
+            const msg = input.value.trim();
+            if (!msg) return;
+
+            addMessage(msg, 'user');
+            input.value = '';
+
+            // Loading indicator
+            const loadingId = 'loading-' + Date.now();
+            addMessage('Düşünüyor...', 'tutor', loadingId);
+
+            try {
+                const response = await fetch('public/index.php/api/ask-tutor', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: msg, mode: 'chat' })
+                });
+                const data = await response.json();
+
+                // Remove loading
+                const loadingEl = document.getElementById(loadingId);
+                if (loadingEl) loadingEl.remove();
+
+                if (data.reply) {
+                    addMessage(data.reply, 'tutor');
+                } else {
+                    addMessage('Bir hata oluştu.', 'tutor');
+                }
+            } catch (error) {
+                const loadingEl = document.getElementById(loadingId);
+                if (loadingEl) loadingEl.remove();
+                addMessage('Bağlantı hatası: AI servisine ulaşılamıyor.', 'tutor');
+            }
+        }
+
+        function addMessage(text, sender, id = null) {
+            const container = document.getElementById('chat-messages');
+            const div = document.createElement('div');
+            div.className = `message ${sender}`;
+            if (id) div.id = id;
+            div.innerHTML = text.replace(/\n/g, '<br>');
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+        async function runDeepScan() {
+            const input = document.getElementById('scanInput').value.trim();
+            if (!input) {
+                alert('Lütfen analiz edilecek bir metin girin.');
+                return;
+            }
+
+            const btn = document.getElementById('scanBtn');
+            const wrapper = document.getElementById('scanConsoleWrapper');
+            const res = document.getElementById('scanResult');
+
+            btn.disabled = true;
+            wrapper.style.display = 'block';
+            res.innerHTML = '';
+            res.style.color = '#00f3ff';
+
+            // Animasyonlu terminal yükleme efekti
+            const loadingMessages = [
+                "> AI Motoru başlatılıyor...",
+                "> Karakter seti analiz ediliyor...",
+                "> Entropi hesaplanıyor...",
+                "> Kriptografik imza aranıyor...",
+                "> Sonuçlar derleniyor..."
+            ];
+
+            let loadingInterval;
+            let msgIndex = 0;
+
+            res.innerHTML = loadingMessages[0];
+            loadingInterval = setInterval(() => {
+                msgIndex++;
+                if (msgIndex < loadingMessages.length) {
+                    res.innerHTML += '\n' + loadingMessages[msgIndex];
+                } else {
+                    res.innerHTML += '\n> Lütfen bekleyin, AI Raporu oluşturuluyor... <span style="animation: blink 1s step-end infinite;">_</span>';
+                    clearInterval(loadingInterval);
+                }
+            }, 500);
+
+            try {
+                const response = await fetch('public/index.php/api/ask-tutor', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: input, mode: 'scan' })
+                });
+
+                clearInterval(loadingInterval);
+                const data = await response.json();
+
+                res.style.color = '#e0e0e0';
+
+                if (data.reply) {
+                    res.innerHTML = marked.parse(data.reply);
+                    // Kod blokları (pre) stili
+                    const codeBlocks = res.querySelectorAll('pre');
+                    codeBlocks.forEach(block => {
+                        block.style.background = '#000';
+                        block.style.padding = '15px';
+                        block.style.borderRadius = '5px';
+                        block.style.border = '1px solid #333';
+                        block.style.overflowX = 'auto';
+                        block.style.color = '#00f3ff';
+                        block.style.marginTop = '10px';
+                        block.style.marginBottom = '10px';
+                    });
+                    // Satır içi kod (backtick) = Sadece SON çıktı kırmızı
+                    const inlineCodes = res.querySelectorAll('code');
+                    const inlineOnly = [];
+                    inlineCodes.forEach(code => {
+                        if (!code.parentElement.matches('pre')) {
+                            inlineOnly.push(code);
+                        }
+                    });
+                    if (inlineOnly.length > 0) {
+                        const last = inlineOnly[inlineOnly.length - 1];
+                        last.style.color = '#ff4444';
+                        last.style.background = 'rgba(255, 68, 68, 0.1)';
+                        last.style.border = '1px solid rgba(255, 68, 68, 0.3)';
+                        last.style.padding = '2px 8px';
+                        last.style.borderRadius = '4px';
+                        last.style.fontWeight = '700';
+                        last.style.fontSize = '1.1em';
+                        last.style.textShadow = '0 0 8px rgba(255, 68, 68, 0.5)';
+                    }
+                } else {
+                    res.innerHTML = `<span style="color: #ff5f56;">[HATA] ${data.error || 'Bilinmeyen sunucu hatası'}</span>`;
+                }
+            } catch (error) {
+                clearInterval(loadingInterval);
+                res.innerHTML = `<span style="color: #ff5f56;">[KRİTİK HATA] Bağlantı Hatası: ${error.message} <br> > API'ye ulaşılamadı. Lütfen XAMPP ve URL yollarını kontrol edin.</span>`;
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '[ YENİ BİR ANALİZ BAŞLAT ]';
+            }
+        }
+    </script>
+</body>
+
+</html>

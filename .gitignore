@@ -1,0 +1,26 @@
+# CodeIgniter 4
+/vendor/
+/writable/cache/
+/writable/logs/
+/writable/session/
+/writable/uploads/
+/writable/debugbar/
+
+# Environment dosyası (DB şifresi, API key içerebilir!)
+.env
+
+# Composer
+/vendor/
+
+# IDE & OS
+.idea/
+.vscode/
+*.DS_Store
+Thumbs.db
+desktop.ini
+
+# Node (eğer varsa)
+node_modules/
+
+# Build
+/public/assets/build/
